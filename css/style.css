@@ -13,7 +13,7 @@ h1, h2, p { margin: 0; }
 
 header { position: fixed; inset: 0 0 auto; z-index: 3; display: flex; gap: 8px; align-items: center; padding: 12px 14px; pointer-events: none; }
 header > * { pointer-events: auto; }
-.brand { margin-right: auto; font-size: 23px; font-weight: 900; letter-spacing: -.02em; white-space: nowrap; color: #fff; }
+.brand { margin-right: auto; display: inline-flex; align-items: center; min-height: 44px; padding: 0; border: 0; background: none; cursor: pointer; font-size: 23px; font-weight: 900; letter-spacing: -.02em; white-space: nowrap; color: #fff; }
 .chip { min-height: 44px; display: inline-flex; gap: 6px; align-items: center; justify-content: center; padding: 6px 15px; border: 2px solid var(--ink); border-radius: 22px; background: var(--card); color: var(--ink); font-size: 15px; font-weight: 700; text-decoration: none; }
 header .chip { white-space: nowrap; }
 .main { display: block; width: 100%; min-height: 56px; padding: 10px 22px; border: 2px solid var(--ink); border-radius: 18px; background: var(--sun); color: var(--ink); font-size: 18px; font-weight: 800; box-shadow: 0 5px 0 var(--ink); transition: transform .08s, box-shadow .08s; }
@@ -137,3 +137,9 @@ ul.small li { margin-top: 7px; }
   h1 { font-size: 22px; } .verdict { font-size: 18px; } #p-years .row { flex-wrap: nowrap; }
 }
 @media (max-width: 350px) { .brand { display: none; } header { justify-content: flex-end; } #p-grow .main { font-size: 16px; } #p-grow .row .chip { padding-inline: 5px; font-size: 13px; } }
+.brand i { display: grid; place-items: center; width: 22px; height: 22px; margin-left: 6px; border: 2px solid var(--ink); border-radius: 50%; background: var(--sun); color: var(--ink); font: 800 14px/1 Golos, sans-serif; letter-spacing: 0; -webkit-text-stroke: 0; }
+[data-mode=intro] .brand i, [data-mode=intro] #mine { display: none; }
+#p-intro { text-align: center; } #p-intro h1 { display: block; } #intro-text { min-height: 98px; margin: 10px 0 14px; text-wrap: pretty; }
+.dots { display: flex; justify-content: center; gap: 6px; margin-bottom: 12px; } .dots i { width: 28px; height: 7px; border-radius: 4px; background: var(--line); } .dots .on { background: var(--sun); }
+.skip { min-height: 44px; margin: 10px 0 -10px; padding: 0 20px; border: 0; background: none; color: var(--soft); font-size: 15px; font-weight: 700; }
+@media (max-width: 420px) { .brand i { width: 19px; height: 19px; margin-left: 4px; font-size: 12px; } header .chip { padding-inline: 9px; } }

@@ -17,7 +17,7 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const state = {
   lang: load('lang', 'ru'), mode: 'map', place: Math.max(0, SECTORS.findIndex(s => s.id === load('sector', 'build'))),
-  pay: 'first', gross: {}, housing: { koks: 'shared', ast: 'shared' }, time: 0, playing: false, months: null, flat: null,
+  pay: 'first', gross: {}, housing: { koks: 'shared', ast: 'shared' }, time: 0, playing: false, months: null, flat: null, intro: 1,
   visit: 0, org: 'search', kind: 'day', doubt: 'grow', grade: 9, letterLang: load('lang', 'ru'), requests: load('requests', []), lite: load('lite', false),
 };
 const visits = visitDays(new Date());
@@ -27,10 +27,10 @@ const money = n => `${Math.round(n).toLocaleString('ru-RU')}\u00a0₸`;
 let world = null, climb = 0;
 
 // --- Экраны ---
-const PANELS = { map: 'p-map', pick: 'p-pick', years: 'p-years', grow: 'p-grow', letter: 'p-letter', mine: 'p-mine', details: 'p-details', people: 'p-people', study: 'p-study' };
+const PANELS = { intro: 'p-intro', map: 'p-map', pick: 'p-pick', years: 'p-years', grow: 'p-grow', letter: 'p-letter', mine: 'p-mine', details: 'p-details', people: 'p-people', study: 'p-study' };
 // Кнопка «назад» телефона возвращает на экран назад, а не выкидывает с сайта.
 // Число: насколько глубоко экран от карты. PARENT: куда с него возвращаться.
-const DEPTH = { map: 0, pick: 1, mine: 1, years: 1, grow: 2, details: 2, letter: 3, study: 3, people: 3 };
+const DEPTH = { intro: 0, map: 0, pick: 1, mine: 1, years: 1, grow: 2, details: 2, letter: 3, study: 3, people: 3 };
 const PARENT = { pick: 'map', mine: 'map', years: 'map', grow: 'years', details: 'years', letter: 'grow', study: 'grow', people: 'grow' };
 function goBack(to) {
   if (!state.months) to = 'map';
@@ -57,8 +57,22 @@ function syncWorld() {
   const wide = innerWidth >= 800, panel = $(PANELS[state.mode]), sheet = panel.classList.contains('sheet');
   const bottom = sheet ? (wide ? 0 : innerHeight * 0.7) : state.mode === 'years' && innerWidth >= 900 && innerWidth > innerHeight ? 0 : innerHeight - panel.getBoundingClientRect().top + 8;
   document.documentElement.style.setProperty('--pad', `${bottom}px`);
-  world?.setMode(['map', 'years', 'grow'].includes(state.mode) ? state.mode : 'letter', { bottom, right: sheet && wide ? 490 : 0 });
+  world?.setMode(state.mode === 'intro' ? 'map' : ['map', 'years', 'grow'].includes(state.mode) ? state.mode : 'letter', { bottom, right: sheet && wide ? 490 : 0 });
 }
+
+// --- Знакомство: четыре шага при первом входе, потом по кнопке «Бір күн» ---
+const INTRO = 4;
+function drawIntro() {
+  $('intro-title').textContent = t(`intro${state.intro}`); $('intro-text').textContent = t(`introText${state.intro}`);
+  $('intro-next').textContent = t(state.intro < INTRO ? 'more' : 'begin'); $('skip').style.visibility = state.intro < INTRO ? '' : 'hidden';
+  $('dots').replaceChildren(...Array.from({ length: INTRO }, (_, i) => { const dot = document.createElement('i'); dot.className = i < state.intro ? 'on' : ''; return dot; }));
+}
+function openIntro() { state.intro = 1; drawIntro(); show('intro'); drawPins(); }
+function nextIntro() {
+  if (state.intro === INTRO) return closeIntro();
+  state.intro++; drawIntro(); syncWorld(); world?.goTo((state.place + state.intro - 1) % SECTORS.length); // заодно показываем город
+}
+function closeIntro() { save('intro', true); world?.goTo(state.place); show('map'); drawPins(); }
 
 // --- Город: выбор места ---
 const orgName = () => ORGS.find(o => o.sector === sector().id)?.[state.lang] ?? t('koks');
@@ -288,6 +302,7 @@ function drawTexts() {
       b.onclick = () => { state.housing[city] = h; list.parentNode.open = false; drawTexts(); startYears(); }; return b;
     }));
   }
+  $('about').setAttribute('aria-label', `Бір күн. ${t('about')}`); drawIntro();
   drawName(); if (state.mode === 'pick') openPick();
   drawPins(); drawOrgs(); drawLetter(); drawRequests();
   if (state.months) { drawPay(); drawYears(); drawDetails(); drawPeople(); drawStudy(); if (!$('result').hidden) endYears(); }
@@ -310,6 +325,7 @@ async function start() {
   } catch (error) { console.warn('3D недоступно, включена лёгкая версия', error); clearTimeout(timer); $('lite').hidden = true; flat(); }
 }
 
+$('about').onclick = openIntro; $('intro-next').onclick = nextIntro; $('skip').onclick = closeIntro;
 $('prev').onclick = () => setPlace(state.place - 1);
 $('next').onclick = () => setPlace(state.place + 1);
 $('sector').onclick = openPick;
@@ -352,4 +368,4 @@ addEventListener('keydown', e => {
 });
 
 history.replaceState({ depth: 0 }, '');
-setPlace(state.place); drawTexts(); show('map'); start();
+setPlace(state.place); drawTexts(); show(load('intro', false) ? 'map' : 'intro'); start();

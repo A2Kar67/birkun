@@ -15,13 +15,20 @@
 <div id="pins" aria-hidden="true"></div>
 
 <header>
-  <b class="brand">Бір күн</b>
+  <button class="brand" id="about">Бір күн<i aria-hidden="true">?</i></button>
   <button id="mine" class="chip"><span data-t="myCity"></span> <b id="count"></b></button>
   <button id="lang" class="chip"></button>
   <button id="lite" class="chip"></button>
 </header>
 
 <main>
+  <section class="panel" id="p-intro" hidden>
+    <p class="dots" id="dots" aria-hidden="true"></p>
+    <div role="status"><h1 id="intro-title"></h1><p id="intro-text"></p></div>
+    <button id="intro-next" class="main"></button>
+    <button id="skip" class="skip" data-t="skip"></button>
+  </section>
+
   <section class="panel" id="p-map">
     <h1 data-t="title"></h1>
     <div class="pick">
