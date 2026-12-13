@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Бір күн: проживи пять лет в Кокшетау и Астане</title>
+<meta name="description" content="Школьник Кокшетау проживает пять лет с выбранной работой в двух городах и договаривается об одном дне на настоящей работе.">
+<meta name="theme-color" content="#0b1440">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='9' fill='%231d2a5c'/><circle cx='16' cy='17' r='7' fill='%23ffb81f'/><rect y='19' width='32' height='13' fill='%23f4f6fb'/></svg>">
+<link rel="preload" href="fonts/golos-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body data-mode="map">
+<canvas id="world" aria-hidden="true"></canvas>
+<div id="pins" aria-hidden="true"></div>
+
+<header>
+  <b class="brand">Бір күн</b>
+  <button id="mine" class="chip"><span data-t="myCity"></span> <b id="count"></b></button>
+  <button id="lang" class="chip"></button>
+  <button id="lite" class="chip"></button>
+</header>
+
+<main>
+  <section class="panel" id="p-map">
+    <h1 data-t="title"></h1>
+    <div class="pick">
+      <button id="prev" class="round"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <button id="sector" class="name"><b id="sector-name"></b><small id="org-name"></small></button>
+      <button id="next" class="round"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+    </div>
+    <button id="live" class="main" data-t="live"></button>
+  </section>
+
+  <div class="views" id="views" hidden>
+    <div class="view" data-city="koks"><h2 data-t="koks"></h2><p class="now"></p><p class="what"></p><details class="home" name="home"><summary></summary><div></div></details></div>
+    <div class="view" data-city="ast"><h2 data-t="ast"></h2><p class="now"></p><p class="what"></p><details class="home" name="home"><summary></summary><div></div></details></div>
+  </div>
+  <section class="panel" id="p-years" hidden>
+    <div class="time"><button id="play" class="chip" data-t="play"></button><input type="range" id="time" min="0" max="60" step="0.1" value="0"><b id="when"></b></div>
+    <p class="small" id="pay-note"></p>
+    <div id="result" hidden>
+      <div class="segs" id="pay" role="group"></div>
+      <p class="verdict" id="verdict" role="status"></p>
+      <p id="verdict-note" data-t="verdictNote"></p>
+      <button id="up" class="main" data-t="up"></button>
+      <div class="row"><button id="other" class="chip" data-t="other"></button><button id="details" class="chip" data-t="details"></button></div>
+    </div>
+  </section>
+
+  <section class="panel" id="p-grow" hidden>
+    <h1 data-t="growTitle"></h1>
+    <div class="pick">
+      <button id="down" class="round"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <p class="step" id="step" role="status"><b></b><strong></strong><small></small></p>
+      <button id="higher" class="round"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+    </div>
+    <p id="step-flat"></p>
+    <button id="see" class="main" data-t="see"></button>
+    <div class="row"><button id="people" class="chip" data-t="people"></button><button class="chip" data-back="years" data-t="back"></button><a id="job" class="chip" target="_blank" rel="noopener" data-t="job"></a></div>
+    <p class="small" id="grow-note"></p>
+  </section>
+
+  <section class="sheet" id="p-pick" hidden>
+    <button class="close chip" data-back="map" data-t="back"></button>
+    <h2 data-t="title"></h2>
+    <div class="tiles" id="tiles"></div>
+  </section>
+
+  <section class="sheet" id="p-letter" hidden>
+    <button class="close chip" data-back="grow" data-t="back"></button>
+    <h2 data-t="step3"></h2>
+    <p id="letter-place" class="place"></p>
+    <p class="label" data-t="date"></p><div class="days" id="days" role="group"></div>
+    <p class="label" data-t="kind"></p><div class="segs" id="kind" role="group"></div>
+    <p class="label" data-t="doubt"></p><div class="segs" id="doubt" role="group"></div>
+    <p class="label" data-t="grade"></p><div class="segs" id="grade" role="group"></div>
+    <p class="label" data-t="where"></p><div class="segs list" id="where" role="group"></div>
+    <p class="small" data-t="orgNote"></p>
+    <div class="paper"><div class="paper-top"><label for="letter" data-t="letter"></label><button id="letterLang" class="chip"></button></div><textarea id="letter" rows="12"></textarea></div>
+    <p class="safe" data-t="safe"></p>
+    <label class="check"><input type="checkbox" id="parent"><span data-t="parent"></span></label>
+    <p id="msg" class="msg" role="status"></p>
+    <div class="row"><a id="find" class="chip" target="_blank" rel="noopener" data-t="find"></a><button id="copy" class="chip" data-t="copy"></button><button id="wa" class="chip" data-t="whatsapp"></button></div>
+    <button id="sent" class="main" data-t="sentBtn"></button>
+  </section>
+
+  <section class="sheet" id="p-mine" hidden>
+    <button class="close chip" data-back="map" data-t="back"></button>
+    <h2 data-t="myCity"></h2><div id="list"></div><p class="small" data-t="privacy"></p>
+  </section>
+
+  <section class="sheet" id="p-details" hidden>
+    <button class="close chip" data-back="years" data-t="back"></button>
+    <h2 data-t="details"></h2><div id="split"></div><p id="caveat"></p>
+    <label class="label"><span><span data-t="gross"></span>, <span data-t="koks"></span></span><input type="number" inputmode="numeric" id="g-koks" min="0" max="1700000" step="1000"></label>
+    <label class="label"><span><span data-t="gross"></span>, <span data-t="ast"></span></span><input type="number" inputmode="numeric" id="g-ast" min="0" max="1700000" step="1000"></label>
+    <button id="apply" class="main" data-t="apply"></button>
+    <ul class="small"><li data-t="src1"></li><li data-t="src2"></li><li data-t="src3"></li><li data-t="src4"></li><li data-t="src5"></li></ul>
+  </section>
+  <section class="sheet" id="p-people" hidden>
+    <button class="close chip" data-back="grow" data-t="back"></button>
+    <h2 data-t="people"></h2><div id="stories"></div><p class="small" data-t="peopleNote"></p>
+  </section>
+  <p id="toast" role="status"></p>
+</main>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
