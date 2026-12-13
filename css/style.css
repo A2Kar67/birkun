@@ -67,10 +67,10 @@ h1 { font-size: 25px; line-height: 1.1; font-weight: 900; letter-spacing: -.02em
 .row { display: flex; flex-wrap: wrap; gap: 8px; }
 .row > * { flex: 1 1 auto; }
 
-.sheet { position: fixed; z-index: 4; inset: auto 0 0; max-height: 78%; overflow: auto; overscroll-behavior: contain; padding: 18px 18px 28px; border: 2px solid var(--ink); border-bottom: 0; border-radius: 26px 26px 0 0; background: var(--card); animation: rise .35s cubic-bezier(.2,.9,.3,1); }
+.sheet { position: fixed; z-index: 4; inset: auto 0 0; max-height: 78%; overflow: auto; overscroll-behavior: contain; padding: 18px 18px calc(28px + env(safe-area-inset-bottom)); border: 2px solid var(--ink); border-bottom: 0; border-radius: 26px 26px 0 0; background: var(--card); animation: rise .35s cubic-bezier(.2,.9,.3,1); }
 @keyframes rise { from { transform: translateY(60px); opacity: 0; } }
 .sheet h2 { font-size: 27px; font-weight: 900; line-height: 1.1; letter-spacing: -.02em; }
-.sheet .close { float: right; margin: 0 0 6px 10px; }
+.sheet .close { float: right; position: sticky; top: 0; z-index: 1; margin: 0 0 6px 10px; }
 .place { color: var(--soft); font-weight: 700; }
 .label { display: block; margin: 18px 0 7px; font-weight: 800; }
 .label input { display: block; width: 100%; min-height: 50px; margin-top: 7px; padding: 8px 12px; border: 2px solid var(--line); border-radius: 14px; background: #fff; font-weight: 600; }
@@ -114,7 +114,7 @@ ul.small li { margin-top: 7px; }
 :focus-visible { outline: 4px solid #2f78ff; outline-offset: 2px; }
 @media (max-width: 420px) { .name { padding-inline: 10px 24px; } .name b { font-size: 17px; } .tiles { gap: 8px; } .tiles button { padding-inline: 2px; font-size: 13px; letter-spacing: -.01em; } header { padding-inline: 10px; gap: 5px; } header .chip { padding-inline: 10px; font-size: 13.5px; } .brand { font-size: 20px; } }
 @media (orientation: portrait) { .view:first-child .home div { top: calc(100% + 6px); bottom: auto; } [data-mode=years] .brand, [data-mode=years] #mine { display: none; } [data-mode=years] header { justify-content: flex-end; } .view:first-child { padding-top: 23px; } .view:first-child h2 { margin-bottom: 12px; } }
-@media (max-height: 660px) { #grow-note, #verdict-note, h1 { display: none; } #p-years .main { min-height: 48px; padding-block: 6px; font-size: 16px; } #p-years .row .chip { padding-inline: 8px; font-size: 13px; } .now { font-size: 28px; } }
+@media (max-height: 660px) { #grow-note, #verdict-note, #p-grow h1 { display: none; } #p-years .main { min-height: 48px; padding-block: 6px; font-size: 16px; } #p-years .row .chip { padding-inline: 8px; font-size: 13px; } .now { font-size: 28px; } }
 @media (min-width: 800px) {
   h1 { font-size: 34px; } .panel { padding: 20px 22px 27px; } header { padding: 18px 26px; } .brand { font-size: 30px; }
   .tiles img { max-width: 98px; } .sheet { inset: 80px 14px 14px auto; width: 470px; max-height: none; border: 2px solid var(--ink); border-radius: 26px; padding: 24px; }
@@ -127,3 +127,13 @@ ul.small li { margin-top: 7px; }
 #when { flex: none; min-width: 62px; text-align: right; font-size: 14px; }
 #step-flat { margin: 10px 0 12px; text-align: center; font-weight: 700; }
 #stories small { display: block; color: var(--soft); font-size: 14px; margin-top: 10px; } #stories p { margin-top: 2px; } #stories b::before { display: none; }
+/* Телефон: в итоге ползунок не нужен, города видно лучше. Окна почти на весь экран, варианты письма в один ряд. */
+@media (max-width: 500px) {
+  #p-years:has(#result:not([hidden])) .time { display: none; }
+  .sheet { max-height: calc(100% - 64px); }
+  #kind, #doubt { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); } #kind button, #doubt button { padding: 6px 4px; font-size: 14px; line-height: 1.2; }
+  #p-grow .row .chip { padding-inline: 8px; }
+  #doubt { grid-template-columns: 1.3fr 1.05fr .8fr; } #doubt button { font-size: 13.5px; }
+  h1 { font-size: 22px; } .verdict { font-size: 18px; } #p-years .row { flex-wrap: nowrap; }
+}
+@media (max-width: 350px) { .brand { display: none; } header { justify-content: flex-end; } #p-grow .main { font-size: 16px; } #p-grow .row .chip { padding-inline: 5px; font-size: 13px; } }

@@ -28,7 +28,24 @@ let world = null, climb = 0;
 
 // --- Экраны ---
 const PANELS = { map: 'p-map', pick: 'p-pick', years: 'p-years', grow: 'p-grow', letter: 'p-letter', mine: 'p-mine', details: 'p-details', people: 'p-people', study: 'p-study' };
+// Кнопка «назад» телефона возвращает на экран назад, а не выкидывает с сайта.
+// Число: насколько глубоко экран от карты. PARENT: куда с него возвращаться.
+const DEPTH = { map: 0, pick: 1, mine: 1, years: 1, grow: 2, details: 2, letter: 3, study: 3, people: 3 };
+const PARENT = { pick: 'map', mine: 'map', years: 'map', grow: 'years', details: 'years', letter: 'grow', study: 'grow', people: 'grow' };
+function goBack(to) {
+  if (!state.months) to = 'map';
+  if (to === 'grow') return showGrow();
+  if (to === 'years') drawYears();
+  show(to); drawPins();
+}
+addEventListener('popstate', e => {
+  const depth = e.state?.depth ?? 0; let to = state.mode;
+  while (DEPTH[to] > depth) to = PARENT[to];
+  if (to !== state.mode) goBack(to);
+});
 function show(mode) {
+  const depth = history.state?.depth ?? 0;
+  if (DEPTH[mode] > depth) history.pushState({ depth: DEPTH[mode] }, ''); else if (DEPTH[mode] < depth) history.go(DEPTH[mode] - depth);
   state.mode = document.body.dataset.mode = mode;
   for (const [key, id] of Object.entries(PANELS)) $(id).hidden = key !== mode;
   $('views').hidden = mode !== 'years'; clearInterval(climb);
@@ -97,7 +114,7 @@ function setPay(pay) {
 function drawPay() {
   const job = FIRST[sector().id], net = c => Math.round(state.months[c].net / 1000);
   const what = { first: () => `${job[state.lang]}, ${t(`exp${job.exp}`).toLowerCase()}`, avg: () => t(job ? 'payAvg' : 'payNone'), own: () => t('payOwn') }[state.pay]();
-  $('pay-note').textContent = `${what}. ${t('net')}: ${t('koks')} ${net('koks')}, ${t('ast')} ${net('ast')} ${t('thousand')}${state.pay === 'first' ? `. ${t('adsN')}: ${adsCount(job.koks)} ${t('and')} ${adsCount(job.ast)}` : ''}`;
+  $('pay-note').textContent = `${what}. ${t(state.pay === 'first' ? 'about' : 'net')}: ${t('koks')} ${net('koks')}, ${t('ast')} ${net('ast')} ${t('thousand')}`;
   $('pay').hidden = !job; $('pay').setAttribute('aria-label', t('payPick'));
   $('pay').replaceChildren(...['first', 'avg'].map(k => {
     const b = document.createElement('button'); b.textContent = t(`pay-${k}`); b.setAttribute('aria-pressed', k === state.pay);
@@ -314,7 +331,7 @@ $('other').onclick = () => { show('map'); drawPins(); };
 $('details').onclick = () => { drawDetails(); show('details'); };
 $('apply').onclick = () => { state.pay = 'own'; for (const c of CITY) state.gross[c] = Math.min(1700000, Math.max(0, +$(`g-${c}`).value || 0)); startYears(); };
 $('mine').onclick = () => { show(state.mode === 'mine' ? 'map' : 'mine'); drawPins(); };
-document.querySelectorAll('[data-back]').forEach(b => { b.onclick = () => { const to = state.months ? b.dataset.back : 'map'; if (to === 'grow') return showGrow(); if (to === 'years') drawYears(); show(to); drawPins(); }; });
+document.querySelectorAll('[data-back]').forEach(b => { b.onclick = () => goBack(b.dataset.back); });
 $('lang').onclick = () => { state.lang = state.letterLang = state.lang === 'ru' ? 'kk' : 'ru'; save('lang', state.lang); drawTexts(); };
 $('lite').onclick = () => { state.lite = !state.lite; save('lite', state.lite); drawTexts(); start(); };
 $('letterLang').onclick = () => { state.letterLang = state.letterLang === 'ru' ? 'kk' : 'ru'; drawLetter(); };
@@ -334,4 +351,5 @@ addEventListener('keydown', e => {
   if (e.key === 'ArrowRight') setPlace(state.place + 1);
 });
 
+history.replaceState({ depth: 0 }, '');
 setPlace(state.place); drawTexts(); show('map'); start();
