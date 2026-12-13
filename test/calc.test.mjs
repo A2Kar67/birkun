@@ -6,6 +6,7 @@ import { TEXT, plural } from '../js/text.js';
 import { letter } from '../js/letter.js';
 import { FIRST, adsCount, firstNet, firstGross } from '../js/first.js';
 import { PEOPLE, stories } from '../js/people.js';
+import { PLACES, STUDY } from '../js/study.js';
 import { PATHS, heights, onHand } from '../js/paths.js';
 
 test('зарплата на руки совпадает с опубликованным примером: 300 000 → 250 575', () => {
@@ -101,6 +102,12 @@ test('письмо на обоих языках содержит класс, с�
   for (const lang of ['ru', 'kk']) for (const kind of ['day', 'talk', 'tour']) for (const doubt of ['grow', 'pay', 'dull']) {
     const t = letter(lang, { kind, doubt, grade: 10, sector: SECTORS[0], date: new Date(2026, 11, 15) });
     assert.ok(t.includes('10') && t.includes('15') && !/undefined|null|\[/.test(t), t);
+  }
+});
+test('учёба: у каждой сферы есть хотя бы два варианта, место известно, перевод есть', () => {
+  for (const { id } of SECTORS) {
+    assert.ok(STUDY[id].length >= 2, id);
+    for (const s of STUDY[id]) assert.ok(PLACES[s.at]?.ru && PLACES[s.at].kk && s.ru && s.kk && [undefined, 9, 11].includes(s.after), s.ru);
   }
 });
 test('склонение: 1 год, 2 года, 5 лет, 11 лет, 21 год', () => {

@@ -6,6 +6,7 @@ import { TEXT, plural } from './text.js';
 import { PATHS, PATHS_DATE, heights, onHand } from './paths.js';
 import { FIRST, adsCount, firstGross } from './first.js';
 import { PEOPLE, stories } from './people.js';
+import { PLACES, STUDY } from './study.js';
 import { Flat } from './flat.js';
 
 const $ = id => document.getElementById(id);
@@ -26,7 +27,7 @@ const money = n => `${Math.round(n).toLocaleString('ru-RU')}\u00a0₸`;
 let world = null, climb = 0;
 
 // --- Экраны ---
-const PANELS = { map: 'p-map', pick: 'p-pick', years: 'p-years', grow: 'p-grow', letter: 'p-letter', mine: 'p-mine', details: 'p-details', people: 'p-people' };
+const PANELS = { map: 'p-map', pick: 'p-pick', years: 'p-years', grow: 'p-grow', letter: 'p-letter', mine: 'p-mine', details: 'p-details', people: 'p-people', study: 'p-study' };
 function show(mode) {
   state.mode = document.body.dataset.mode = mode;
   for (const [key, id] of Object.entries(PANELS)) $(id).hidden = key !== mode;
@@ -172,6 +173,19 @@ function drawPeople() {
   }));
 }
 
+// --- Где этому учиться в Кокшетау ---
+function drawStudy() {
+  $('study-place').textContent = sector()[state.lang];
+  $('schools').replaceChildren(...STUDY[sector().id].map(s => {
+    const card = document.createElement('div'), [name, who, link] = ['b', 'p', 'a'].map(x => document.createElement(x)), at = PLACES[s.at];
+    card.className = 'req'; name.textContent = s[state.lang];
+    who.textContent = [at[state.lang] + (at.street ? ` (${at.street})` : ''), s.after && t(`after${s.after}`)].filter(Boolean).join(', ');
+    link.className = 'chip'; link.target = '_blank'; link.rel = 'noopener'; link.textContent = t(at.site ? 'site' : 'find'); link.setAttribute('aria-label', `${link.textContent}: ${at[state.lang]}`);
+    link.href = at.site ?? `https://2gis.kz/kokshetau/search/${encodeURIComponent(at.find ?? at.ru)}`;
+    card.append(name, who, link); return card;
+  }));
+}
+
 // --- Откуда цифры ---
 function drawDetails() {
   $('split').innerHTML = CITY.map(c => {
@@ -259,7 +273,7 @@ function drawTexts() {
   }
   drawName(); if (state.mode === 'pick') openPick();
   drawPins(); drawOrgs(); drawLetter(); drawRequests();
-  if (state.months) { drawPay(); drawYears(); drawDetails(); drawPeople(); if (!$('result').hidden) endYears(); }
+  if (state.months) { drawPay(); drawYears(); drawDetails(); drawPeople(); drawStudy(); if (!$('result').hidden) endYears(); }
   if (state.mode === 'grow') drawGrow();
   syncWorld();
 }
@@ -294,6 +308,7 @@ $('down').onclick = () => { clearInterval(climb); goStep(state.step - 1); };
 $('higher').onclick = () => { clearInterval(climb); goStep(state.step + 1); };
 $('people').hidden = !stories(PEOPLE).length;
 $('people').onclick = () => { drawPeople(); show('people'); };
+$('study').onclick = () => { clearInterval(climb); drawStudy(); show('study'); $('p-study').scrollTop = 0; };
 $('see').onclick = () => { drawOrgs(); drawLetter(); show('letter'); $('p-letter').scrollTop = 0; };
 $('other').onclick = () => { show('map'); drawPins(); };
 $('details').onclick = () => { drawDetails(); show('details'); };
