@@ -321,7 +321,7 @@ async function start() {
   const timer = setTimeout(flat, 1200);
   try {
     const { World } = await import('./world/world.js'); clearTimeout(timer);
-    if (!state.lite) useWorld(canvas => new World(canvas, { order: SECTORS.map(s => s.id), calm, onFrame, onSelect: setPlace, onSlow: () => toast(t('slow')) }));
+    if (!state.lite) useWorld(canvas => new World(canvas, { order: SECTORS.map(s => s.id), calm, onFrame, onSelect: setPlace, onSlow: () => toast(t('slow')), onLost: flat }));
   } catch (error) { console.warn('3D недоступно, включена лёгкая версия', error); clearTimeout(timer); $('lite').hidden = true; flat(); }
 }
 
@@ -359,7 +359,20 @@ $('sent').onclick = () => {
   state.requests.unshift({ sector: sector().id, kind: state.kind, lang: state.letterLang, status: 'sent', sentAt: Date.now() });
   drawRequests(); show('map'); drawPins(); toast(t('flag'));
 };
-addEventListener('resize', syncWorld);
+// Сколько экрана видно на самом деле. На айфоне клавиатура и панели Safari закрывают низ, а страница об этом не знает.
+// --vh: видимая высота, --kb: сколько закрыто снизу. На них стоят панели в style.css.
+function fitScreen() {
+  const v = window.visualViewport, root = document.documentElement.style;
+  if (v && Math.abs(v.scale - 1) > 0.02) return; // человек увеличил страницу пальцами
+  const full = $('world').getBoundingClientRect().height, seen = v ? v.height : innerHeight, hidden = Math.max(0, Math.round(full - seen - (v?.offsetTop ?? 0)));
+  root.setProperty('--vh', `${Math.round(seen)}px`); root.setProperty('--kb', `${hidden}px`);
+  const field = document.activeElement;
+  if (hidden > 120 && /INPUT|TEXTAREA/.test(field?.tagName)) field.scrollIntoView({ block: 'center' });
+  else if (!hidden && scrollY) scrollTo(0, 0); // Safari иногда оставляет страницу сдвинутой после клавиатуры
+  syncWorld();
+}
+addEventListener('resize', fitScreen); window.visualViewport?.addEventListener('resize', fitScreen);
+addEventListener('focusout', () => setTimeout(fitScreen, 300));
 addEventListener('keydown', e => {
   if (e.key === 'Escape') { const menu = document.querySelector('.home[open]'); if (menu) { menu.open = false; menu.firstElementChild.focus(); } else document.querySelector('.sheet:not([hidden]) .close')?.click(); }
   if (state.mode !== 'map' || /INPUT|TEXTAREA/.test(e.target.tagName)) return;
@@ -368,4 +381,4 @@ addEventListener('keydown', e => {
 });
 
 history.replaceState({ depth: 0 }, '');
-setPlace(state.place); drawTexts(); show(load('intro', false) ? 'map' : 'intro'); start();
+setPlace(state.place); drawTexts(); show(load('intro', false) ? 'map' : 'intro'); fitScreen(); start();

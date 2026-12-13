@@ -55,7 +55,7 @@ class City {
     this.scene.add(built.kit.mesh(this.solid, this.glow));
     this.hemi = new T.HemisphereLight(0xffffff, 0xffffff, 1); this.key = new T.DirectionalLight(0xffffff, 1);
     const cam = this.key.shadow.camera; cam.left = cam.bottom = -13; cam.right = cam.top = 13; cam.near = 5; cam.far = 60;
-    this.key.castShadow = true; this.key.shadow.mapSize.set(1536, 1536); this.key.shadow.bias = -0.0012; this.key.shadow.normalBias = 0.05;
+    this.key.castShadow = true; this.key.shadow.mapSize.set(1024, 1024); this.key.shadow.bias = -0.0012; this.key.shadow.normalBias = 0.05;
     this.scene.add(this.hemi, this.key, this.key.target);
 
     // Небо: большой купол с солнцем, вокруг которого светится воздух
@@ -148,15 +148,17 @@ const ease = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
 const turn = (a, b) => { let d = (b - a) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; return d; };
 
 export class World {
-  constructor(canvas, { order, calm, onSelect, onFrame, onSlow }) {
+  constructor(canvas, { order, calm, onSelect, onFrame, onSlow, onLost }) {
     this.renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
     this.renderer.shadowMap.enabled = true; this.renderer.shadowMap.type = T.PCFSoftShadowMap; this.renderer.autoClear = false; this.renderer.setClearColor('#2b3570');
+    // Телефону не хватило памяти, и он выключил 3D: показываем лёгкую версию вместо пустого фона.
+    canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); if (this.alive) onLost?.(); });
     this.canvas = canvas; this.order = order; this.calm = calm; this.onSelect = onSelect; this.onFrame = onFrame; this.onSlow = onSlow;
     const halo = haloTexture();
     this.cities = { koks: new City(buildKokshetau(order), halo), ast: new City(buildAstana(), halo) };
     this.cam = new T.PerspectiveCamera(38, 1, 0.5, 200);
     this.mode = 'map'; this.angle = placeAngle(0); this.goal = this.angle; this.look = this.angle; this.drag = 0; this.intro = calm ? 1 : 0; this.zoom = 1; this.walk = 0;
-    this.pad = { right: 0, bottom: 0 }; this.padNow = { right: 0, bottom: 0 }; this.ratio = Math.min(devicePixelRatio || 1, 1.75); this.slow = []; this.flags = [];
+    this.pad = { right: 0, bottom: 0 }; this.padNow = { right: 0, bottom: 0 }; this.ratio = Math.min(devicePixelRatio || 1, matchMedia('(pointer: coarse)').matches ? 1.5 : 1.75); this.slow = []; this.flags = [];
     this.flagHolder = new T.Group(); this.cities.koks.scene.add(this.flagHolder);
     this.bind(); this.resize(); this.last = performance.now(); this.alive = true;
     this.loop = now => { if (!this.alive) return; requestAnimationFrame(this.loop); this.frame(now); };
