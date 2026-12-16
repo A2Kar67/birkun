@@ -8,6 +8,7 @@ import { FIRST, adsCount, firstNet, firstGross } from '../js/first.js';
 import { PEOPLE, stories } from '../js/people.js';
 import { PLACES, STUDY } from '../js/study.js';
 import { PATHS, heights, onHand } from '../js/paths.js';
+import { ASK, clock, ready, report } from '../js/check.js';
 
 test('зарплата на руки совпадает с опубликованным примером: 300 000 → 250 575', () => {
   assert.equal(netPay(300000), 250575);
@@ -123,5 +124,33 @@ test('рост: у каждой сферы 2–3 ступеньки, зарпл�
       if (i) assert.ok(onHand(s) > onHand(steps[i - 1]), s.ru);
     });
     assert.equal(Math.max(...heights(steps)), 1);
+  }
+});
+
+test('проверка сайта: дальше пускает только с ответами на все вопросы', () => {
+  const all = { know: 'no', live: 'other', go: 'maybe' };
+  assert.equal(ready({}, false), false);
+  assert.equal(ready({ know: 'no', live: 'other' }, false), false);
+  assert.equal(ready(all, false), true);
+  assert.equal(ready(all, true), false); // после сайта нужна ещё оценка
+  assert.equal(ready({ ...all, clear: 4 }, true), true);
+  for (const lang of ['ru', 'kk']) for (const [k, values] of Object.entries(ASK)) for (const v of values) assert.ok(TEXT[lang][`ask-${k}`] && TEXT[lang][`a-${v}`]);
+});
+
+test('проверка сайта: в итоге видно «до → после» и время до письма', () => {
+  const base = { before: { know: 'no', live: 'other', go: 'no' }, after: { know: 'about', live: 'unsure', go: 'yes', clear: 4, note: ' ' }, startedAt: 0, endedAt: 250000, guess: false };
+  const text = report({ ...base, letterAt: 185000 });
+  assert.equal(clock(185000), '3:05'); assert.equal(clock(59700), '1:00');
+  for (const line of ['До письма: 3:05', 'Всего: 4:10', 'Знаю зарплаты: нет → примерно', 'Где жить: другой город → не решил', 'Схожу на день: нет → да', 'Первая догадка: неверно', 'Понятно: 4 из 5']) assert.ok(text.includes(line), line);
+  assert.ok(!text.includes('Что мешало') && !text.includes('undefined'));
+  assert.ok(report(base).includes('До письма: не дошёл'));
+});
+
+test('в текстах нет двух одинаковых ключей: второй молча подменил бы первый', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const [, ru, kk] = (await readFile(new URL('../js/text.js', import.meta.url), 'utf8')).split('\n};')[0].split(/\n  (?:ru|kk): \{/);
+  for (const part of [ru, kk]) {
+    const keys = [...part.matchAll(/'((?:[^'\\]|\\.)*)'(\s*:)?|(\w+):/g)].filter(m => m[2] || m[3]).map(m => m[3] ?? m[1]);
+    assert.ok(keys.length > 100); assert.deepEqual(keys.filter((k, i) => keys.indexOf(k) !== i), []);
   }
 });

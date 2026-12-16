@@ -7,6 +7,7 @@ import { PATHS, PATHS_DATE, heights, onHand } from './paths.js';
 import { FIRST, adsCount, firstGross } from './first.js';
 import { PEOPLE, stories } from './people.js';
 import { PLACES, STUDY } from './study.js';
+import { ASK, ready, report } from './check.js';
 import { Flat } from './flat.js';
 
 const $ = id => document.getElementById(id);
@@ -19,6 +20,7 @@ const state = {
   lang: load('lang', 'ru'), mode: 'map', place: Math.max(0, SECTORS.findIndex(s => s.id === load('sector', 'build'))),
   pay: 'first', gross: {}, housing: { koks: 'shared', ast: 'shared' }, time: 0, playing: false, months: null, flat: null, intro: 1,
   visit: 0, org: 'search', kind: 'day', doubt: 'grow', grade: 9, letterLang: load('lang', 'ru'), requests: load('requests', []), lite: load('lite', false),
+  run: 0, guess: null, // run: который раз подряд смотрим эту работу. Угадать просим только в первый
 };
 const visits = visitDays(new Date());
 const sector = () => SECTORS[state.place];
@@ -27,10 +29,10 @@ const money = n => `${Math.round(n).toLocaleString('ru-RU')}\u00a0₸`;
 let world = null, climb = 0;
 
 // --- Экраны ---
-const PANELS = { intro: 'p-intro', map: 'p-map', pick: 'p-pick', years: 'p-years', grow: 'p-grow', letter: 'p-letter', mine: 'p-mine', details: 'p-details', people: 'p-people', study: 'p-study' };
+const PANELS = { intro: 'p-intro', map: 'p-map', pick: 'p-pick', years: 'p-years', grow: 'p-grow', letter: 'p-letter', mine: 'p-mine', details: 'p-details', people: 'p-people', study: 'p-study', check: 'p-check' };
 // Кнопка «назад» телефона возвращает на экран назад, а не выкидывает с сайта.
 // Число: насколько глубоко экран от карты. PARENT: куда с него возвращаться.
-const DEPTH = { intro: 0, map: 0, pick: 1, mine: 1, years: 1, grow: 2, details: 2, letter: 3, study: 3, people: 3 };
+const DEPTH = { check: 0, intro: 0, map: 0, pick: 1, mine: 1, years: 1, grow: 2, details: 2, letter: 3, study: 3, people: 3 };
 const PARENT = { pick: 'map', mine: 'map', years: 'map', grow: 'years', details: 'years', letter: 'grow', study: 'grow', people: 'grow' };
 function goBack(to) {
   if (!state.months) to = 'map';
@@ -78,7 +80,7 @@ function closeIntro() { save('intro', true); world?.goTo(state.place); show('map
 const orgName = () => ORGS.find(o => o.sector === sector().id)?.[state.lang] ?? t('koks');
 function setPlace(i) {
   state.place = (i + SECTORS.length) % SECTORS.length;
-  setPay('first'); state.months = null;
+  setPay('first'); state.months = null; state.run = 0; state.guess = null;
   save('sector', sector().id);
   drawName();
   world?.goTo(state.place); drawPins(); drawOrgs();
@@ -128,7 +130,7 @@ function setPay(pay) {
 function drawPay() {
   const job = FIRST[sector().id], net = c => Math.round(state.months[c].net / 1000);
   const what = { first: () => `${job[state.lang]}, ${t(`exp${job.exp}`).toLowerCase()}`, avg: () => t(job ? 'payAvg' : 'payNone'), own: () => t('payOwn') }[state.pay]();
-  $('pay-note').textContent = `${what}. ${t(state.pay === 'first' ? 'about' : 'net')}: ${t('koks')} ${net('koks')}, ${t('ast')} ${net('ast')} ${t('thousand')}`;
+  $('pay-note').textContent = `${what}. ${t(state.pay === 'first' ? 'aboutNet' : 'net')}: ${t('koks')} ${net('koks')}, ${t('ast')} ${net('ast')} ${t('thousand')}`;
   $('pay').hidden = !job; $('pay').setAttribute('aria-label', t('payPick'));
   $('pay').replaceChildren(...['first', 'avg'].map(k => {
     const b = document.createElement('button'); b.textContent = t(`pay-${k}`); b.setAttribute('aria-pressed', k === state.pay);
@@ -138,9 +140,24 @@ function drawPay() {
 function startYears() {
   state.months = Object.fromEntries(CITY.map(c => [c, month(c, state.gross[c], state.housing[c])]));
   state.flat = Object.fromEntries(CITY.map(c => { const goal = flatGoal(c), { left } = state.months[c]; return [c, { goal, left, need: monthsToFlat(left, goal) }]; }));
-  state.time = calm ? LAST : 0; $('result').hidden = true;
-  drawPay(); drawYears(); show('years'); state.playing = !calm;
-  if (calm) endYears();
+  state.time = 0; $('result').hidden = true; state.run++; drawGuess();
+  drawPay(); drawYears(); show('years');
+  if (state.run > 1) playYears(); // в первый раз сначала спрашиваем догадку: бегущие проценты подсказали бы ответ
+}
+function playYears() {
+  if (calm) { state.time = LAST; drawYears(); endYears(); } else state.playing = true;
+}
+// Сначала школьник угадывает, потом идёт показ. В конце видно, совпало ли с расчётом.
+const GUESS = { koks: 'koks', ast: 'ast', same: 'guessSame' };
+const result = () => verdict(state.flat.koks.need, state.flat.ast.need);
+function drawGuess() {
+  $('ask').hidden = state.run !== 1 || !!state.guess || !$('result').hidden; $('play').textContent = t($('ask').hidden ? 'play' : 'reveal');
+  $('guess').replaceChildren(...Object.entries(GUESS).map(([k, key]) => {
+    const b = document.createElement('button'); b.textContent = t(key);
+    b.onclick = () => { state.guess = k; if (check) check.guess ??= k === result(); state.time = 0; drawGuess(); syncWorld(); playYears(); $('play').focus({ preventScroll: true }); }; return b;
+  }));
+  $('guessed').hidden = state.run !== 1 || !state.guess;
+  if (state.guess) $('guessed').textContent = `${t('guessed').replace('{x}', t(GUESS[state.guess]))} ${t(state.guess === result() ? 'right' : 'wrong')}`;
 }
 // 17 → «1 год 5 мес»
 function span(n) {
@@ -162,8 +179,8 @@ function drawYears() {
   world?.setYears({ playing: state.playing, cities });
 }
 function endYears() {
-  $('verdict').textContent = t({ koks: 'flatKoks', ast: 'flatAst', same: 'flatSame', none: 'flatNone' }[verdict(state.flat.koks.need, state.flat.ast.need)]);
-  $('result').hidden = false; syncWorld();
+  $('verdict').textContent = t({ koks: 'flatKoks', ast: 'flatAst', same: 'flatSame', none: 'flatNone' }[result()]);
+  $('result').hidden = false; drawGuess(); syncWorld();
 }
 function onFrame(dt) {
   if (state.mode === 'years' && state.playing) {
@@ -289,10 +306,39 @@ function drawRequests() {
   box.append(foot);
 }
 
+// --- Проверка со школьниками: страница с ?test ---
+const check = new URLSearchParams(location.search).has('test') ? { step: 'before', before: {}, after: {}, guess: null } : null;
+function drawCheck() {
+  if (!check) return;
+  const { step } = check, name = { before: 'checkBefore', after: 'checkAfter', done: 'checkDone' }[step], done = step === 'done', answers = check[step];
+  $('check-title').textContent = t(name); $('check-text').textContent = t(`${name}Text`); $('check-msg').textContent = '';
+  $('check-asks').hidden = $('check-next').hidden = done; $('check-done').hidden = !done; $('check-after').hidden = step !== 'after';
+  $('check-next').textContent = t(step === 'before' ? 'checkStart' : 'checkReady');
+  if (done) { $('check-report').value = report(check); return; }
+  const choose = (box, key, items) => {
+    box.setAttribute('aria-label', t(`ask-${key}`));
+    box.replaceChildren(...items.map(([value, label]) => { const b = document.createElement('button'); b.textContent = label; b.setAttribute('aria-pressed', answers[key] === value); b.onclick = () => { answers[key] = value; $('check-msg').textContent = ''; for (const x of box.children) x.setAttribute('aria-pressed', x === b); }; return b; }));
+  };
+  $('check-asks').replaceChildren(...Object.entries(ASK).flatMap(([key, values]) => {
+    const title = document.createElement('p'), box = document.createElement('div'); title.className = 'label'; title.textContent = t(`ask-${key}`); box.className = 'segs'; box.setAttribute('role', 'group');
+    choose(box, key, values.map(v => [v, t(`a-${v}`)])); return [title, box];
+  }));
+  if (step === 'after') choose($('clear'), 'clear', [1, 2, 3, 4, 5].map(n => [n, n]));
+}
+function openCheck(step) { check.step = step; drawCheck(); $('finish').hidden = true; show('check'); drawPins(); $('p-check').scrollTop = 0; }
+function finishCheck() { check.endedAt = Date.now(); openCheck('after'); }
+function nextCheck() {
+  if (!ready(check[check.step], check.step === 'after')) { $('check-msg').textContent = t('needAnswers'); return; }
+  if (check.step === 'after') { check.after.note = $('note').value; return openCheck('done'); }
+  check.startedAt = Date.now(); $('finish').hidden = false; openIntro(); // время идёт с этой минуты
+}
+if (check) document.body.dataset.check = '';
+
 // --- Язык и запуск ---
 function drawTexts() {
   document.documentElement.lang = state.lang;
   document.querySelectorAll('[data-t]').forEach(el => { el.textContent = t(el.dataset.t); });
+  if (check) $('sent').textContent = t('finish');
   $('lang').textContent = state.lang === 'ru' ? 'Қазақша' : 'Русский'; $('lang').lang = state.lang === 'ru' ? 'kk' : 'ru'; $('lite').textContent = t(state.lite ? 'full' : 'lite');
   for (const [id, key] of [['prev', 'prev'], ['next', 'next'], ['time', 'drag'], ['down', 'down'], ['higher', 'higher']]) $(id).setAttribute('aria-label', t(key));
   for (const el of document.querySelectorAll('.view')) {
@@ -304,8 +350,8 @@ function drawTexts() {
   }
   $('about').setAttribute('aria-label', `Бір күн. ${t('about')}`); drawIntro();
   drawName(); if (state.mode === 'pick') openPick();
-  drawPins(); drawOrgs(); drawLetter(); drawRequests();
-  if (state.months) { drawPay(); drawYears(); drawDetails(); drawPeople(); drawStudy(); if (!$('result').hidden) endYears(); }
+  drawPins(); drawOrgs(); drawLetter(); drawRequests(); drawCheck();
+  if (state.months) { drawPay(); drawYears(); drawDetails(); drawPeople(); drawStudy(); drawGuess(); if (!$('result').hidden) endYears(); }
   if (state.mode === 'grow') drawGrow();
   syncWorld();
 }
@@ -333,7 +379,7 @@ $('live').onclick = startYears;
 $('play').onclick = startYears;
 $('time').oninput = e => {
   state.playing = false; state.time = +e.target.value; drawYears();
-  if (state.time >= LAST) endYears(); else if (!$('result').hidden) { $('result').hidden = true; syncWorld(); }
+  if (state.time >= LAST) endYears(); else if (!$('result').hidden) { $('result').hidden = true; drawGuess(); syncWorld(); }
 };
 addEventListener('click', e => document.querySelectorAll('.home[open]').forEach(d => { if (!d.contains(e.target)) d.open = false; }));
 $('up').onclick = showGrow;
@@ -342,7 +388,7 @@ $('higher').onclick = () => { clearInterval(climb); goStep(state.step + 1); };
 $('people').hidden = !stories(PEOPLE).length;
 $('people').onclick = () => { drawPeople(); show('people'); };
 $('study').onclick = () => { clearInterval(climb); drawStudy(); show('study'); $('p-study').scrollTop = 0; };
-$('see').onclick = () => { drawOrgs(); drawLetter(); show('letter'); $('p-letter').scrollTop = 0; };
+$('see').onclick = () => { drawOrgs(); drawLetter(); show('letter'); $('p-letter').scrollTop = 0; if (check) check.letterAt ??= Date.now(); };
 $('other').onclick = () => { show('map'); drawPins(); };
 $('details').onclick = () => { drawDetails(); show('details'); };
 $('apply').onclick = () => { state.pay = 'own'; for (const c of CITY) state.gross[c] = Math.min(1700000, Math.max(0, +$(`g-${c}`).value || 0)); startYears(); };
@@ -354,7 +400,11 @@ $('letterLang').onclick = () => { state.letterLang = state.letterLang === 'ru' ?
 $('parent').onchange = () => { $('msg').textContent = ''; };
 $('copy').onclick = e => { if (allowed()) copy($('letter').value, e.target); };
 $('wa').onclick = () => { if (allowed()) window.open(`https://wa.me/?text=${encodeURIComponent($('letter').value)}`, '_blank', 'noopener'); };
+$('finish').onclick = finishCheck; $('check-next').onclick = nextCheck;
+$('check-copy').onclick = e => copy($('check-report').value, e.target);
+$('check-wa').onclick = () => window.open(`https://wa.me/?text=${encodeURIComponent($('check-report').value)}`, '_blank', 'noopener');
 $('sent').onclick = () => {
+  if (check) return finishCheck(); // при проверке письмо не отправляют
   if (!allowed()) return;
   state.requests.unshift({ sector: sector().id, kind: state.kind, lang: state.letterLang, status: 'sent', sentAt: Date.now() });
   drawRequests(); show('map'); drawPins(); toast(t('flag'));
@@ -381,4 +431,4 @@ addEventListener('keydown', e => {
 });
 
 history.replaceState({ depth: 0 }, '');
-setPlace(state.place); drawTexts(); show(load('intro', false) ? 'map' : 'intro'); fitScreen(); start();
+setPlace(state.place); drawTexts(); show(check ? 'check' : load('intro', false) ? 'map' : 'intro'); fitScreen(); start();

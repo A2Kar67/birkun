@@ -17,6 +17,7 @@
 <header>
   <button class="brand" id="about">Бір күн<i aria-hidden="true">?</i></button>
   <button id="mine" class="chip"><span data-t="myCity"></span> <b id="count"></b></button>
+  <button id="finish" class="chip" data-t="finish" hidden></button>
   <button id="lang" class="chip"></button>
   <button id="lite" class="chip"></button>
 </header>
@@ -44,11 +45,13 @@
     <div class="view" data-city="ast"><h2 data-t="ast"></h2><p class="now"></p><p class="what"></p><details class="home" name="home"><summary></summary><div></div></details></div>
   </div>
   <section class="panel" id="p-years" hidden>
-    <div class="time"><button id="play" class="chip" data-t="play"></button><input type="range" id="time" min="0" max="60" step="0.1" value="0"><b id="when"></b></div>
+    <div class="time"><button id="play" class="chip"></button><input type="range" id="time" min="0" max="60" step="0.1" value="0"><b id="when"></b></div>
     <p class="small" id="pay-note"></p>
+    <div id="ask" hidden><p class="label" id="ask-title" data-t="guess"></p><div class="segs" id="guess" role="group" aria-labelledby="ask-title"></div></div>
     <div id="result" hidden>
       <div class="segs" id="pay" role="group"></div>
       <p class="verdict" id="verdict" role="status"></p>
+      <p id="guessed" hidden></p>
       <p id="verdict-note" data-t="verdictNote"></p>
       <button id="up" class="main" data-t="up"></button>
       <div class="row"><button id="other" class="chip" data-t="other"></button><button id="details" class="chip" data-t="details"></button></div>
@@ -112,6 +115,17 @@
   <section class="sheet" id="p-study" hidden>
     <button class="close chip" data-back="grow" data-t="back"></button>
     <h2 data-t="studyTitle"></h2><p id="study-place" class="place"></p><div id="schools"></div><p class="small" data-t="studyNote"></p>
+  </section>
+  <section class="sheet" id="p-check" hidden>
+    <h2 id="check-title"></h2><p id="check-text"></p>
+    <div id="check-asks"></div>
+    <div id="check-after">
+      <p class="label" data-t="ask-clear"></p><div class="segs" id="clear" role="group"></div>
+      <label class="label"><span data-t="ask-note"></span><input type="text" id="note" maxlength="200" autocomplete="off"></label>
+    </div>
+    <p id="check-msg" class="msg" role="status"></p>
+    <button id="check-next" class="main"></button>
+    <div id="check-done"><textarea id="check-report" rows="10" readonly></textarea><div class="row"><button id="check-wa" class="chip" data-t="whatsapp"></button><button id="check-copy" class="chip" data-t="copy"></button></div></div>
   </section>
   <p id="toast" role="status"></p>
 </main>
