@@ -131,12 +131,14 @@ function drawPay() {
   const job = FIRST[sector().id], net = c => Math.round(state.months[c].net / 1000);
   const what = { first: () => `${job[state.lang]}, ${t(`exp${job.exp}`).toLowerCase()}`, avg: () => t(job ? 'payAvg' : 'payNone'), own: () => t('payOwn') }[state.pay]();
   $('pay-note').textContent = `${what}. ${t(state.pay === 'first' ? 'aboutNet' : 'net')}: ${t('koks')} ${net('koks')}, ${t('ast')} ${net('ast')} ${t('thousand')}`;
-  $('pay').hidden = !job; $('pay').setAttribute('aria-label', t('payPick'));
-  $('pay').replaceChildren(...['first', 'avg'].map(k => {
+  $('pay').setAttribute('aria-label', t('payPick'));
+  $('pay').replaceChildren(...['first', 'avg', 'own'].filter(k => job || k !== 'first').map(k => {
     const b = document.createElement('button'); b.textContent = t(`pay-${k}`); b.setAttribute('aria-pressed', k === state.pay);
-    b.onclick = () => { setPay(k); startYears(); }; return b;
+    b.onclick = () => { if (k === 'own') return openOwn(); setPay(k); startYears(); }; return b;
   }));
 }
+// Работы нет в списке? Можно вписать любую зарплату для двух городов.
+function openOwn() { drawDetails(); show('details'); $('g-koks').scrollIntoView({ block: 'center' }); $('g-koks').focus({ preventScroll: true }); $('g-koks').select(); }
 function startYears() {
   state.months = Object.fromEntries(CITY.map(c => [c, month(c, state.gross[c], state.housing[c])]));
   state.flat = Object.fromEntries(CITY.map(c => { const goal = flatGoal(c), { left } = state.months[c]; return [c, { goal, left, need: monthsToFlat(left, goal) }]; }));
