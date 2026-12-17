@@ -9,6 +9,8 @@ import { PEOPLE, stories } from '../js/people.js';
 import { PLACES, STUDY } from '../js/study.js';
 import { PATHS, heights, onHand } from '../js/paths.js';
 import { ASK, clock, ready, report } from '../js/check.js';
+import { parse, tally } from '../js/tally.js';
+import { LESSON_TEXT } from '../js/lesson.js';
 
 test('зарплата на руки совпадает с опубликованным примером: 300 000 → 250 575', () => {
   assert.equal(netPay(300000), 250575);
@@ -153,4 +155,15 @@ test('в текстах нет двух одинаковых ключей: вт�
     const keys = [...part.matchAll(/'((?:[^'\\]|\\.)*)'(\s*:)?|(\w+):/g)].filter(m => m[2] || m[3]).map(m => m[3] ?? m[1]);
     assert.ok(keys.length > 100); assert.deepEqual(keys.filter((k, i) => keys.indexOf(k) !== i), []);
   }
+});
+
+test('итоги класса: берёт только наши сообщения из всей переписки и считает до и после', () => {
+  const make = (know, go, letterAt, clear, note) => report({ before: { know: 'no', live: 'other', go: 'no' }, after: { know, live: 'unsure', go, clear, note }, startedAt: 0, letterAt, endedAt: 400000, guess: true });
+  const chat = `[17.12, 10:01] Ученик: привет\n[17.12, 10:02] Ученик: ${make('yes', 'yes', 100000, 5, 'мелкий текст')}\n[17.12, 10:03] Другой: ок\n${make('about', 'no', 300000, 4)}\r\n${make('no', 'yes', undefined, 3)}\nБір күн, проверка сайта\nобрывок`;
+  const r = tally(parse(chat.replace(/\n/g, '\r\n')));
+  assert.deepEqual([r.n, r.reached, r.time, r.clear], [3, 2, 200, 4]);
+  assert.deepEqual([r.know, r.go, r.koks, r.unsure], [[0, 2], [0, 2], [0, 0], [0, 3]]);
+  assert.deepEqual(r.notes, ['мелкий текст']);
+  assert.equal(tally(parse('просто текст')).n, 0);
+  assert.deepEqual(Object.keys(LESSON_TEXT.ru), Object.keys(LESSON_TEXT.kk));
 });

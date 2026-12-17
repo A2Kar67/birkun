@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Бір күн: урок для класса</title>
+<meta name="description" content="Готовый урок на 40 минут для 9–11 класса Кокшетау и подсчёт итогов класса до и после.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='9' fill='%231d2a5c'/><circle cx='16' cy='17' r='7' fill='%23ffb81f'/><rect y='19' width='32' height='13' fill='%23f4f6fb'/></svg>">
+<link rel="stylesheet" href="css/urok.css">
+</head>
+<body>
+<header><a class="brand" href="./">Бір күн</a><button id="print" class="chip" data-t="print"></button><button id="lang" class="chip" data-t="lang"></button></header>
+<main>
+  <section class="top">
+    <div><h1 data-t="title"></h1><p class="lead" data-t="lead"></p>
+      <h2 data-t="need"></h2><ul class="need"><li data-t="need1"></li><li data-t="need2"></li><li data-t="need3"></li></ul></div>
+    <figure><img src="img/qr-test.svg" width="260" height="260" alt="QR: a2kar67.github.io/birkun/?test"><figcaption><b data-t="scan"></b><a href="./?test">a2kar67.github.io/birkun/?test</a></figcaption></figure>
+  </section>
+  <section><h2 data-t="plan"></h2>
+    <ol class="plan"><li><b>5 <i data-t="min"></i></b><span data-t="plan1"></span></li><li><b>5 <i data-t="min"></i></b><span data-t="plan2"></span></li><li><b>15 <i data-t="min"></i></b><span data-t="plan3"></span></li><li><b>10 <i data-t="min"></i></b><span data-t="plan4"></span></li><li><b>5 <i data-t="min"></i></b><span data-t="plan5"></span></li></ol></section>
+  <section id="result"><h2 data-t="result"></h2>
+    <label for="paste" data-t="paste"></label><textarea id="paste" rows="5" spellcheck="false"></textarea><p class="small" data-t="pasteNote"></p>
+    <p id="none" class="warn" role="status" data-t="none" hidden></p>
+    <div id="table" hidden><div id="facts"></div>
+      <table><thead><tr><td></td><th data-t="before"></th><th data-t="after"></th></tr></thead><tbody id="rows"></tbody></table>
+      <div id="notes"><h3 data-t="notes"></h3><ul id="notes-list"></ul></div><p class="small" data-t="small"></p></div></section>
+  <section><h2 data-t="orgs"></h2><p data-t="orgsNote"></p><ul class="orgs" id="orgs"></ul></section>
+  <section><h2 data-t="call"></h2><blockquote id="call-text" data-t="callText"></blockquote><button id="copy" class="chip" data-t="copy"></button></section>
+  <section><h2 data-t="safe"></h2><p data-t="safeText"></p></section>
+</main>
+<script type="module" src="js/lesson.js"></script>
+</body>
+</html>
